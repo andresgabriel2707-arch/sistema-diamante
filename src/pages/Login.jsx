@@ -1,0 +1,46 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+const Login = () => {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch('http://localhost:5000/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        sessionStorage.setItem('token', data.token);
+        navigate('/admin');
+        window.location.reload(); 
+      } else {
+        setError(data.error || 'Error al iniciar sesión');
+      }
+    } catch (err) {
+      setError('Error de conexión con el servidor');
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', marginTop: '100px' }}>
+      <form onSubmit={handleLogin} style={{ padding: '20px', border: '1px solid #d4af37', borderRadius: '8px' }}>
+        <h2 style={{ color: '#d4af37' }}>Login Administrativo</h2>
+        <input type="text" placeholder="Usuario" onChange={(e) => setUsername(e.target.value)} /><br/><br/>
+        <input type="password" placeholder="Contraseña" onChange={(e) => setPassword(e.target.value)} /><br/><br/>
+        <button type="submit" style={{ backgroundColor: '#d4af37', border: 'none', padding: '10px' }}>Entrar</button>
+        {error && <p style={{ color: 'red' }}>{error}</p>}
+      </form>
+    </div>
+  );
+};
+
+export default Login;
