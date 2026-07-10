@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-ro
 import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import Home from './pages/Home';
+import CabanaDetail from './pages/CabanaDetail';
 
 function App() {
   // Verificamos si hay token para saber si el usuario está logueado
@@ -52,6 +53,7 @@ function App() {
 
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/cabanas/:id" element={<CabanaDetail />} />
         <Route path="/login" element={<Login />} />
         <Route 
           path="/admin" 
