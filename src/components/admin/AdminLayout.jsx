@@ -8,6 +8,7 @@ const AdminLayout = () => {
         <nav style={{ display: 'flex', gap: '12px' }}>
           <Link to="/admin" style={{ color: '#d4af37', textDecoration: 'none', fontWeight: 'bold' }}>Panel</Link>
           <Link to="/admin/reservas" style={{ color: '#d4af37', textDecoration: 'none' }}>Reservas</Link>
+          <Link to="/admin/calendario" style={{ color: '#d4af37', textDecoration: 'none' }}>Calendario</Link>
           <Link to="/admin/cabanas" style={{ color: '#d4af37', textDecoration: 'none' }}>Cabañas</Link>
           <Link to="/admin/pagos" style={{ color: '#d4af37', textDecoration: 'none' }}>Pagos</Link>
         </nav>

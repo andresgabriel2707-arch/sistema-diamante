@@ -20,8 +20,11 @@ const Login = () => {
 
       if (response.ok) {
         sessionStorage.setItem('token', data.token);
+        sessionStorage.setItem('usuario', JSON.stringify(data.usuario));
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('usuario', JSON.stringify(data.usuario));
+        window.dispatchEvent(new Event('auth-change'));
         navigate('/admin');
-        window.location.reload(); 
       } else {
         setError(data.error || 'Error al iniciar sesión');
       }
@@ -34,8 +37,18 @@ const Login = () => {
     <div style={{ display: 'flex', justifyContent: 'center', marginTop: '100px' }}>
       <form onSubmit={handleLogin} style={{ padding: '20px', border: '1px solid #d4af37', borderRadius: '8px' }}>
         <h2 style={{ color: '#d4af37' }}>Login Administrativo</h2>
-        <input type="text" placeholder="Usuario" onChange={(e) => setUsername(e.target.value)} /><br/><br/>
-        <input type="password" placeholder="Contraseña" onChange={(e) => setPassword(e.target.value)} /><br/><br/>
+        <input
+          type="text"
+          placeholder="Usuario"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        /><br/><br/>
+        <input
+          type="password"
+          placeholder="Contraseña"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        /><br/><br/>
         <button type="submit" style={{ backgroundColor: '#d4af37', border: 'none', padding: '10px' }}>Entrar</button>
         {error && <p style={{ color: 'red' }}>{error}</p>}
       </form>

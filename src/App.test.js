@@ -1,8 +1,19 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+beforeEach(() => {
+  sessionStorage.clear();
+});
+
+test('muestra el enlace al panel cuando cambia la autenticación', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+
+  expect(screen.getByText(/Login/i)).toBeInTheDocument();
+
+  act(() => {
+    sessionStorage.setItem('token', 'demo-token');
+    window.dispatchEvent(new Event('auth-change'));
+  });
+
+  expect(screen.getByText(/Panel de Admin/i)).toBeInTheDocument();
 });

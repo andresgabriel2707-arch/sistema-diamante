@@ -1,283 +1,356 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
-const GestionReservas = ({ reservas: parentReservas = [], onReservasUpdated }) => {
-  const [reservas, setReservas] = useState(parentReservas);
-  const [loading, setLoading] = useState(false);
-  const [manualData, setManualData] = useState({
+const GestionReservas = ({ reservas, onReservasUpdated }) => {
+  const [reservasCargadas, setReservasCargadas] = useState([]);
+  const [cabanas, setCabanas] = useState([]);
+  const [cabanaId, setCabanaId] = useState('');
+  const [cabanaSeleccionada, setCabanaSeleccionada] = useState(null);
+
+  // Formulario del cliente
+  const [clienteForm, setClienteForm] = useState({
     documento: '',
     nombres: '',
     celular: '',
     correo: '',
-    fechaNacimiento: '',
-    fechaLlegada: '',
+    fechaNacimiento: ''
   });
 
-  const normalizeId = (reserva) => reserva.id || reserva._id || reserva.id_reserva || reserva.reserva_id || null;
+  // Fechas de hospedaje
+  const [fechas, setFechas] = useState({
+    fechaLlegada: '',
+    fechaSalida: ''
+  });
 
-  const fetchReservas = async () => {
-    try {
-      const res = await fetch('http://localhost:5000/api/reservas');
-      if (!res.ok) {
-        const text = await res.text();
-        console.error('Error cargando reservas:', res.status, text);
-        return;
-      }
-      const data = await res.json();
-      setReservas(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error('Error al cargar reservas:', err);
-    }
-  };
+  const [noches, setNoches] = useState(0);
+  const [totalPagar, setTotalPagar] = useState(0);
+  const [cargando, setCargando] = useState(false);
 
-  const refreshReservas = async () => {
-    if (typeof onReservasUpdated === 'function') {
-      await onReservasUpdated();
-    } else {
-      await fetchReservas();
-    }
+  const reservasMostradas = reservas?.length ? reservas : reservasCargadas;
+
+  const cargarReservas = async () => {
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    const res = await fetch('http://localhost:5000/api/reservas', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!res.ok) throw new Error('No se pudieron cargar las reservas');
+    const data = await res.json();
+    setReservasCargadas(Array.isArray(data) ? data : []);
   };
 
   useEffect(() => {
-    if (parentReservas.length) {
-      setReservas(parentReservas);
-    } else {
-      fetchReservas();
-    }
-  }, [parentReservas]);
+    cargarReservas().catch((error) => console.error(error));
+  }, []);
 
-  const updateStatus = async (id, status) => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const response = await fetch(`http://localhost:5000/api/reservas/${id}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      if (!response.ok) {
-        const text = await response.text();
-        console.error('No se pudo actualizar el estado:', response.status, text);
+  useEffect(() => {
+    const cargarCabanas = async () => {
+      try {
+        const res = await fetch('http://localhost:5000/api/cabanas');
+        if (!res.ok) throw new Error('Error al cargar cabañas');
+        const data = await res.json();
+        setCabanas(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error('Error al obtener cabañas:', error);
       }
-      await refreshReservas();
-    } catch (err) {
-      console.error('Error actualizando estado:', err);
-    } finally {
-      setLoading(false);
+    };
+
+    cargarCabanas();
+  }, []);
+
+  useEffect(() => {
+    if (cabanaId && cabanas.length) {
+      const encontrada = cabanas.find((c) => Number(c.id) === Number(cabanaId));
+      setCabanaSeleccionada(encontrada || null);
+    } else {
+      setCabanaSeleccionada(null);
     }
+  }, [cabanaId, cabanas]);
+
+  // Cálculo de noches y total a pagar
+  useEffect(() => {
+    if (fechas.fechaLlegada && fechas.fechaSalida && cabanaSeleccionada) {
+      const inicio = new Date(fechas.fechaLlegada);
+      const fin = new Date(fechas.fechaSalida);
+      const diffTime = fin - inicio;
+      const diffDias = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDias > 0) {
+        setNoches(diffDias);
+        setTotalPagar(diffDias * Number(cabanaSeleccionada.precio_noche || cabanaSeleccionada.precio || 0));
+      } else {
+        setNoches(0);
+        setTotalPagar(0);
+      }
+    } else {
+      setNoches(0);
+      setTotalPagar(0);
+    }
+  }, [fechas.fechaLlegada, fechas.fechaSalida, cabanaSeleccionada]);
+
+  const handleClienteChange = (e) => {
+    setClienteForm({ ...clienteForm, [e.target.name]: e.target.value });
   };
 
-  const deleteReserva = async (id) => {
-    if (!id) return;
-    setLoading(true);
+  const handleFechasChange = (e) => {
+    setFechas({ ...fechas, [e.target.name]: e.target.value });
+  };
+
+  // Cambio de estado de reservas existentes (Confirmar/Cancelar)
+  const eliminarReserva = async (id) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/reservas/${id}`, {
+      const token = sessionStorage.getItem('token');
+      const res = await fetch(`http://localhost:5000/api/reservas/${id}`, {
         method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
       });
-      if (!response.ok) {
-        const text = await response.text();
-        console.error('No se pudo eliminar la reserva:', response.status, text);
+
+      if (res.ok) {
+        if (onReservasUpdated) onReservasUpdated();
+      } else {
+        alert('Error al eliminar la reserva');
       }
-      await refreshReservas();
     } catch (err) {
-      console.error('Error eliminando reserva:', err);
-    } finally {
-      setLoading(false);
+      console.error(err);
+      alert('Error de conexión al eliminar la reserva');
     }
   };
 
-  const handleCancel = async (id) => {
-    const eliminar = window.confirm(
-      '¿Deseas eliminar esta reserva de la base de datos? Presiona Aceptar para eliminarla o Cancelar para marcarla como cancelada.'
-    );
-    if (eliminar) {
-      await deleteReserva(id);
-    } else {
-      await updateStatus(id, 'cancelada');
-    }
-  };
+  // Crear Reserva Manual + Cliente
+  const handleSubmitManual = async (e) => {
+    e.preventDefault();
 
-  const handleManualChange = (event) => {
-    const { name, value } = event.target;
-    setManualData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleManualSubmit = async (event) => {
-    event.preventDefault();
-    setLoading(true);
-
-    const requiredFields = ['documento', 'nombres', 'celular', 'correo', 'fechaNacimiento', 'fechaLlegada'];
-    const missingFields = requiredFields.filter((field) => !manualData[field]);
-    if (missingFields.length) {
-      alert(`Faltan campos: ${missingFields.join(', ')}`);
-      setLoading(false);
+    if (!cabanaSeleccionada) {
+      alert('⚠️ Selecciona una cabaña para la reserva.');
       return;
     }
 
+    if (noches <= 0) {
+      alert('⚠️ La fecha de salida debe ser posterior a la fecha de llegada.');
+      return;
+    }
+
+    setCargando(true);
+
     try {
-      const payload = {
-        documento: manualData.documento,
-        doc: manualData.documento,
-        nombres: manualData.nombres,
-        nombre: manualData.nombres,
-        nombre_completo: manualData.nombres,
-        celular: manualData.celular,
-        telefono: manualData.celular,
-        correo: manualData.correo,
-        email: manualData.correo,
-        fechaNacimiento: manualData.fechaNacimiento,
-        fecha_nacimiento: manualData.fechaNacimiento,
-        fechaLlegada: manualData.fechaLlegada,
-        fecha_llegada: manualData.fechaLlegada,
-        status: 'pendiente',
-        estado: 'pendiente',
+      // 1. Validar cruce de fechas (Protegido con doble nomenclatura)
+      const hayCruce = reservasMostradas.some((res) => {
+        const resCabanaId = res.cabana_id || res.cabanaId;
+        if (Number(resCabanaId) !== Number(cabanaSeleccionada.id) || res.estado === 'Cancelada') return false;
+
+        const resLlegada = new Date(res.fechaLlegada || res.fecha_llegada);
+        const resSalida = new Date(res.fechaSalida || res.fecha_salida);
+        const nuevaLlegada = new Date(fechas.fechaLlegada);
+        const nuevaSalida = new Date(fechas.fechaSalida);
+
+        return nuevaLlegada < resSalida && nuevaSalida > resLlegada;
+      });
+
+      if (hayCruce) {
+        alert(`❌ La ${cabanaSeleccionada.nombre} ya está reservada en ese rango de fechas.`);
+        setCargando(false);
+        return;
+      }
+
+      // 2. Crear la reserva manual. El administrador no necesita crear una cuenta de cliente.
+      const payloadReserva = {
+        ...clienteForm,
+        cabana_id: cabanaSeleccionada.id,
+        cabana_nombre: cabanaSeleccionada.nombre,
+        fechaLlegada: fechas.fechaLlegada,
+        fechaSalida: fechas.fechaSalida,
+        noches,
+        totalPagar,
+        origen: 'manual_admin'
       };
 
-      console.error('Enviando reserva manual:', payload);
-      const response = await fetch('http://localhost:5000/api/reservas', {
+      const resReserva = await fetch('http://localhost:5000/api/reservas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token') || sessionStorage.getItem('token')}`
+        },
+        body: JSON.stringify(payloadReserva)
       });
 
-      const responseText = await response.text();
-      let createdReserva = null;
-      try {
-        createdReserva = JSON.parse(responseText);
-      } catch (_) {
-        createdReserva = responseText;
-      }
+      if (resReserva.ok) {
+        alert('✅ Reserva manual creada con éxito y cliente registrado.');
 
-      if (!response.ok) {
-        console.error('Error creando reserva manual:', response.status, responseText);
+        // Limpiar formulario
+        setCabanaId('');
+        setClienteForm({ documento: '', nombres: '', celular: '', correo: '', fechaNacimiento: '' });
+        setFechas({ fechaLlegada: '', fechaSalida: '' });
+
+        await cargarReservas();
+        if (onReservasUpdated) onReservasUpdated();
       } else {
-        console.error('Reserva manual creada con éxito:', response.status, createdReserva);
-        if (createdReserva && typeof createdReserva === 'object') {
-          setReservas((prev) => (Array.isArray(prev) ? [...prev, createdReserva] : [createdReserva]));
-        }
+        const errData = await resReserva.json();
+        alert(`❌ Error al crear reserva: ${errData.error || 'Error en servidor'}`);
       }
-
-      setManualData({
-        documento: '',
-        nombres: '',
-        celular: '',
-        correo: '',
-        fechaNacimiento: '',
-        fechaLlegada: '',
-      });
-      await refreshReservas();
     } catch (err) {
-      console.error('Error creando reserva manual:', err);
+      console.error(err);
+      alert('❌ Error de conexión al crear reserva manual.');
     } finally {
-      setLoading(false);
+      setCargando(false);
     }
   };
 
+  // Función robusta para formatear fechas sin importar si vienen con 'T', hora o formato vacíos
+  const formatearFecha = (f) => {
+    if (!f || f === 'N/A' || f === 'undefined') return 'N/A';
+    return String(f).split('T')[0];
+  };
+
   return (
-    <div style={{ padding: '20px', border: '1px solid #d4af37', borderRadius: '8px', backgroundColor: '#141414' }}>
-      <h2 style={{ color: '#d4af37' }}>Gestión de Reservas</h2>
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
-        <thead>
-          <tr style={{ borderBottom: '1px solid #d4af37' }}>
-            <th style={{ textAlign: 'left' }}>Nombre</th>
-            <th style={{ textAlign: 'left' }}>Celular</th>
-            <th style={{ textAlign: 'left' }}>Fecha Llegada</th>
-            <th style={{ textAlign: 'left' }}>Estado</th>
-            <th style={{ textAlign: 'left' }}>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {reservas.map((reserva, index) => {
-            const id = normalizeId(reserva);
-            const rowKey = id || index;
-            const fecha = reserva.fecha_llegada || reserva.fechaLlegada || reserva.fecha || null;
-            const status = (reserva.status || reserva.estado || 'pendiente').toString().toLowerCase();
-            return (
-              <tr key={rowKey} style={{ borderBottom: '1px solid #333' }}>
-                <td>{reserva.nombres || reserva.nombre || '-'}</td>
-                <td>{reserva.celular || reserva.telefono || '-'}</td>
-                <td>{fecha ? new Date(fecha).toLocaleDateString() : '-'}</td>
-                <td style={{ textTransform: 'capitalize' }}>{status}</td>
-                <td>
-                  <button
-                    disabled={loading || status === 'confirmada' || !id}
-                    onClick={() => id && updateStatus(id, 'confirmada')}
-                    style={{ marginRight: '8px' }}
-                  >
-                    Confirmar
-                  </button>
-                  <button disabled={loading || !id} onClick={() => id && handleCancel(id)}>
-                    Cancelar
-                  </button>
+    <div style={{ backgroundColor: '#111', padding: '20px', borderRadius: '10px', border: '1px solid #333' }}>
+      <h2 style={{ color: '#d4af37', marginTop: 0, marginBottom: '20px' }}>GESTIÓN DE RESERVAS</h2>
+
+      {/* TABLA DE RESERVAS */}
+      <div style={{ overflowX: 'auto', marginBottom: '35px' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
+          <thead>
+            <tr style={{ borderBottom: '2px solid #d4af37', color: '#d4af37' }}>
+              <th style={{ padding: '10px' }}>Nombre</th>
+              <th style={{ padding: '10px' }}>Celular</th>
+              <th style={{ padding: '10px' }}>Fecha Llegada</th>
+              <th style={{ padding: '10px' }}>Fecha Salida</th>
+              <th style={{ padding: '10px' }}>Estado</th>
+              <th style={{ padding: '10px' }}>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {reservasMostradas.length === 0 ? (
+              <tr>
+                <td colSpan="6" style={{ padding: '15px', textAlign: 'center', color: '#aaa' }}>
+                  No hay reservas registradas.
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ) : (
+              reservasMostradas.map((r, idx) => (
+                <tr key={r.id || idx} style={{ borderBottom: '1px solid #222' }}>
+                  <td style={{ padding: '10px' }}>{r.nombres || r.huesped || 'N/A'}</td>
+                  <td style={{ padding: '10px' }}>{r.celular || 'N/A'}</td>
+                  <td style={{ padding: '10px' }}>{formatearFecha(r.fechaLlegada || r.fecha_llegada)}</td>
+                  {/* 👇 Blindado para leer tanto fechaSalida como fecha_salida */}
+                  <td style={{ padding: '10px' }}>{formatearFecha(r.fechaSalida || r.fecha_salida)}</td>
+                  <td style={{ padding: '10px', color: r.estado === 'Confirmada' ? '#4ade80' : '#eab308' }}>
+                    {r.estado || 'Pendiente'}
+                  </td>
+                  <td style={{ padding: '10px' }}>
+                    {r.estado === 'pendiente_validacion' && (
+                      <Link to="/admin/pagos" style={{ color: '#d4af37', marginRight: '10px', fontWeight: '700' }}>
+                        Validar pago
+                      </Link>
+                    )}
+                    <button
+                      onClick={() => eliminarReserva(r.id)}
+                      style={{ padding: '6px 12px', cursor: 'pointer', backgroundColor: '#ef4444', color: '#fff', border: 'none', borderRadius: '6px' }}
+                      type="button"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-      <section style={{ marginTop: '30px' }}>
-        <h3 style={{ color: '#d4af37' }}>Crear reserva manual</h3>
-        <form onSubmit={handleManualSubmit} style={{ display: 'grid', gap: '10px', maxWidth: '520px' }}>
-          <input
-            name="documento"
-            value={manualData.documento}
-            onChange={handleManualChange}
-            placeholder="Documento"
-            required
-          />
-          <input
-            name="nombres"
-            value={manualData.nombres}
-            onChange={handleManualChange}
-            placeholder="Nombres"
-            required
-          />
-          <input
-            name="celular"
-            value={manualData.celular}
-            onChange={handleManualChange}
-            placeholder="Celular"
-            required
-          />
-          <input
-            name="correo"
-            type="email"
-            value={manualData.correo}
-            onChange={handleManualChange}
-            placeholder="Correo"
-            required
-          />
-          <label style={{ color: '#fff', display: 'grid', gap: '4px' }}>
-            Fecha de nacimiento
-            <input
-              name="fechaNacimiento"
-              type="date"
-              value={manualData.fechaNacimiento}
-              onChange={handleManualChange}
-              required
-            />
-          </label>
-          <label style={{ color: '#fff', display: 'grid', gap: '4px' }}>
-            Fecha de llegada
-            <input
-              name="fechaLlegada"
-              type="date"
-              value={manualData.fechaLlegada}
-              onChange={handleManualChange}
-              required
-            />
-          </label>
+      {/* FORMULARIO MEJORADO: CREAR RESERVA MANUAL */}
+      <div style={{ backgroundColor: '#181818', border: '1px solid #d4af37', padding: '20px', borderRadius: '8px', maxWidth: '650px' }}>
+        <h3 style={{ color: '#d4af37', marginTop: 0, marginBottom: '15px' }}>➕ Crear reserva manual</h3>
+
+        <form onSubmit={handleSubmitManual} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+          
+          {/* 1. SELECCIONAR CABAÑA */}
+          <div>
+            <label style={{ color: '#d4af37', fontSize: '0.85rem', fontWeight: 'bold' }}>1. Cabaña:</label>
+            <select value={cabanaId} onChange={(e) => setCabanaId(e.target.value)} required style={inputStyle}>
+              <option value="">-- Selecciona una cabaña --</option>
+              {cabanas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre} (${Number(c.precio_noche || c.precio || 0).toLocaleString()} / noche)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* 2. DATOS DEL CLIENTE */}
+          <div>
+            <label style={{ color: '#d4af37', fontSize: '0.85rem', fontWeight: 'bold', display: 'block', marginBottom: '5px' }}>
+              2. Datos del Cliente:
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <input type="text" name="documento" placeholder="Documento ID" value={clienteForm.documento} onChange={handleClienteChange} required style={inputStyle} />
+              <input type="text" name="nombres" placeholder="Nombres completos" value={clienteForm.nombres} onChange={handleClienteChange} required style={inputStyle} />
+              <input type="text" name="celular" placeholder="Celular" value={clienteForm.celular} onChange={handleClienteChange} required style={inputStyle} />
+              <input type="email" name="correo" placeholder="Correo electrónico" value={clienteForm.correo} onChange={handleClienteChange} required style={inputStyle} />
+              <div style={{ gridColumn: 'span 2' }}>
+                <span style={{ fontSize: '0.75rem', color: '#aaa' }}>Fecha de nacimiento:</span>
+                <input type="date" name="fechaNacimiento" value={clienteForm.fechaNacimiento} onChange={handleClienteChange} required style={inputStyle} />
+              </div>
+            </div>
+          </div>
+
+          {/* 3. FECHAS DE HOSPEDAJE */}
+          <div>
+            <label style={{ color: '#d4af37', fontSize: '0.85rem', fontWeight: 'bold', display: 'block', marginBottom: '5px' }}>
+              3. Fechas:
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div>
+                <span style={{ fontSize: '0.75rem', color: '#aaa' }}>Fecha de llegada:</span>
+                <input type="date" name="fechaLlegada" value={fechas.fechaLlegada} onChange={handleFechasChange} required style={inputStyle} />
+              </div>
+              <div>
+                <span style={{ fontSize: '0.75rem', color: '#aaa' }}>Fecha de salida:</span>
+                <input type="date" name="fechaSalida" value={fechas.fechaSalida} onChange={handleFechasChange} required style={inputStyle} />
+              </div>
+            </div>
+          </div>
+
+          {/* CÁLCULO DE TOTAL */}
+          {noches > 0 && cabanaSeleccionada && (
+            <div style={{ backgroundColor: '#222', padding: '10px 15px', borderRadius: '5px', border: '1px solid #d4af37', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.85rem' }}>Noches: <strong style={{ color: '#d4af37' }}>{noches}</strong></span>
+              <span style={{ fontSize: '1rem' }}>Total: <strong style={{ color: '#4ade80' }}>${totalPagar.toLocaleString()}</strong></span>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={loading}
-            style={{ width: '160px', backgroundColor: '#d4af37', border: 'none', padding: '10px', cursor: loading ? 'not-allowed' : 'pointer' }}
+            disabled={cargando}
+            style={{
+              padding: '10px',
+              backgroundColor: cargando ? '#555' : '#d4af37',
+              color: '#000',
+              border: 'none',
+              borderRadius: '5px',
+              fontWeight: 'bold',
+              cursor: cargando ? 'not-allowed' : 'pointer',
+              marginTop: '5px'
+            }}
           >
-            {loading ? 'Guardando...' : 'Crear reserva'}
+            {cargando ? 'Guardando...' : 'Crear reserva'}
           </button>
         </form>
-      </section>
+      </div>
     </div>
   );
+};
+
+const inputStyle = {
+  width: '100%',
+  padding: '8px',
+  backgroundColor: '#222',
+  border: '1px solid #444',
+  color: '#fff',
+  borderRadius: '4px',
+  boxSizing: 'border-box',
+  marginTop: '2px'
 };
 
 export default GestionReservas;
