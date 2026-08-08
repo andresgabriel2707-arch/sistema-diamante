@@ -15,7 +15,7 @@ const HeroBanner = () => {
       borderBottom: '4px solid #d4af37'
     }}>
       <div style={{ background: 'rgba(0,0,0,0.6)', padding: '20px', borderRadius: '10px' }}>
-        <h1 style={{ color: '#fff', fontSize: '3rem' }}>Bienvenidos a Macanal</h1>
+        <h1 style={{ color: '#fff', fontSize: '3rem' }}>Bienvenidos Diamante Macanal</h1>
         <p style={{ color: '#d4af37', fontSize: '1.2rem' }}>Descubre el descanso rodeado de naturaleza</p>
       </div>
     </div>

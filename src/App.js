@@ -75,7 +75,7 @@ function App() {
         }}
       >
         <Link to="/" style={{ color: '#fff', textDecoration: 'none', fontSize: '1.2rem', fontWeight: 'bold' }}>
-          🏨 Hotel Diamante
+          💎 Diamante Macanal
         </Link>
 
         <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>

@@ -22,6 +22,8 @@ const GestionReservas = ({ reservas, onReservasUpdated }) => {
     fechaSalida: ''
   });
 
+  const [numeroHuespedes, setNumeroHuespedes] = useState(2);
+
   const [noches, setNoches] = useState(0);
   const [totalPagar, setTotalPagar] = useState(0);
   const [cargando, setCargando] = useState(false);
@@ -155,16 +157,19 @@ const GestionReservas = ({ reservas, onReservasUpdated }) => {
       }
 
       // 2. Crear la reserva manual. El administrador no necesita crear una cuenta de cliente.
-      const payloadReserva = {
-        ...clienteForm,
-        cabana_id: cabanaSeleccionada.id,
-        cabana_nombre: cabanaSeleccionada.nombre,
-        fechaLlegada: fechas.fechaLlegada,
-        fechaSalida: fechas.fechaSalida,
-        noches,
-        totalPagar,
-        origen: 'manual_admin'
-      };
+     const payloadReserva = {
+      documento: clienteForm.documento,
+      nombres: clienteForm.nombres,
+      celular: clienteForm.celular,
+      correo: clienteForm.correo,
+      fecha_nacimiento: clienteForm.fechaNacimiento,
+      fecha_llegada: fechas.fechaLlegada,
+      fecha_salida: fechas.fechaSalida,
+      cabana_id: Number(cabanaSeleccionada.id),
+      numero_huespedes: Number(numeroHuespedes),
+      total_pagar: totalPagar,
+      origen: 'manual_admin'
+};
 
       const resReserva = await fetch('http://localhost:5000/api/reservas', {
         method: 'POST',
@@ -294,7 +299,22 @@ const GestionReservas = ({ reservas, onReservasUpdated }) => {
               </div>
             </div>
           </div>
+        {/* Número de huéspedes */}
+   <div>
+  <label style={{ color: '#d4af37', fontSize: '0.85rem', fontWeight: 'bold', display: 'block', marginBottom: '6px' }}>
+    Número de huéspedes:
+  </label>
 
+  <input
+    type="number"
+    min="1"
+    max={cabanaSeleccionada?.capacidad || 4}
+    value={numeroHuespedes}
+    onChange={(e) => setNumeroHuespedes(Number(e.target.value))}
+    style={inputStyle}
+     required
+  />
+        </div>
           {/* 3. FECHAS DE HOSPEDAJE */}
           <div>
             <label style={{ color: '#d4af37', fontSize: '0.85rem', fontWeight: 'bold', display: 'block', marginBottom: '5px' }}>

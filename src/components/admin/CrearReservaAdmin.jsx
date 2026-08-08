@@ -18,6 +18,7 @@ export default function CrearReservaAdmin({ onReservaCreada }) {
     fechaSalida: ''
   });
 
+  const [numeroHuespedes, setNumeroHuespedes] = useState(2);
   const [noches, setNoches] = useState(0);
   const [totalPagar, setTotalPagar] = useState(0);
   const [cargando, setCargando] = useState(false);
@@ -55,7 +56,9 @@ export default function CrearReservaAdmin({ onReservaCreada }) {
 
       if (diffDias > 0) {
         setNoches(diffDias);
-        setTotalPagar(diffDias * cabanaSeleccionada.precio);
+        setTotalPagar(
+  diffDias * Number(cabanaSeleccionada.precio_noche || cabanaSeleccionada.precio)
+      );
       } else {
         setNoches(0);
         setTotalPagar(0);
@@ -119,17 +122,18 @@ export default function CrearReservaAdmin({ onReservaCreada }) {
       // 2. Crear la Reserva directamente con los datos de cliente y reserva
       const token = sessionStorage.getItem('token') || localStorage.getItem('token');
       const payloadReserva = {
-        documento: clienteForm.documento,
-        nombres: clienteForm.nombres,
-        celular: clienteForm.celular,
-        correo: clienteForm.correo,
-        fecha_nacimiento: clienteForm.fechaNacimiento,
-        fecha_llegada: fechas.fechaLlegada,
-        fecha_salida: fechas.fechaSalida,
-        cabana_id: cabanaSeleccionada.id,
-        total_pagar: totalPagar
-      };
-
+      documento: clienteForm.documento,
+      nombres: clienteForm.nombres,
+      celular: clienteForm.celular,
+      correo: clienteForm.correo,
+      fecha_nacimiento: clienteForm.fechaNacimiento,
+      fecha_llegada: fechas.fechaLlegada,
+      fecha_salida: fechas.fechaSalida,
+      cabana_id: Number(cabanaSeleccionada.id),
+      numero_huespedes: Number(numeroHuespedes),
+      total_pagar: totalPagar,
+      origen: 'manual_admin'
+};
       const resReserva = await fetch('http://localhost:5000/api/reservas', {
         method: 'POST',
         headers: {
@@ -218,6 +222,28 @@ export default function CrearReservaAdmin({ onReservaCreada }) {
         </div>
 
         {/* Resumen */}
+        <div>
+  <label
+    style={{
+      display: 'block',
+      color: '#d4af37',
+      marginBottom: '8px',
+      fontWeight: 'bold'
+    }}
+  >
+    4. Número de Huéspedes:
+  </label>
+
+  <input
+    type="number"
+    min="1"
+    max={cabanaSeleccionada?.capacidad || 4}
+    value={numeroHuespedes}
+    onChange={(e) => setNumeroHuespedes(Number(e.target.value))}
+    style={inputStyle}
+    required
+  />
+</div>
         {noches > 0 && cabanaSeleccionada && (
           <div style={{ backgroundColor: '#1e1e1e', border: '1px solid #d4af37', padding: '15px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>

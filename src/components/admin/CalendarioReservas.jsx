@@ -17,8 +17,14 @@ export default function CalendarioReservas() {
   };
 
   useEffect(() => {
+  cargarDatos();
+
+  const intervalo = setInterval(() => {
     cargarDatos();
-  }, []);
+  }, 3000); // se actualiza cada 3 segundos
+
+  return () => clearInterval(intervalo);
+}, []);
 
   const cargarDatos = async () => {
     try {
