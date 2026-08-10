@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import API_URL from '../../config/api';
 
 export default function CrearReservaAdmin({ onReservaCreada }) {
   const [cabanas, setCabanas] = useState([]);
@@ -26,7 +27,7 @@ export default function CrearReservaAdmin({ onReservaCreada }) {
   useEffect(() => {
     const cargarCabanas = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/cabanas');
+        const res = await fetch(`${API_URL}/api/cabanas`);
         if (!res.ok) throw new Error('Error al cargar cabañas');
         const data = await res.json();
         setCabanas(Array.isArray(data) ? data : []);
@@ -94,7 +95,7 @@ export default function CrearReservaAdmin({ onReservaCreada }) {
 
     try {
       // 1. Validar si la cabaña ya está ocupada en esas fechas
-      const resCheck = await fetch('http://localhost:5000/api/reservas');
+     const resCheck = await fetch(`${API_URL}/api/reservas`);
       if (resCheck.ok) {
         const reservasExistentes = await resCheck.json();
         const listaReservas = Array.isArray(reservasExistentes) 
@@ -134,7 +135,7 @@ export default function CrearReservaAdmin({ onReservaCreada }) {
       total_pagar: totalPagar,
       origen: 'manual_admin'
 };
-      const resReserva = await fetch('http://localhost:5000/api/reservas', {
+      const resReserva = await fetch(`${API_URL}/api/reservas`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import GestionReservas from '../components/admin/GestionReservas';
 import CalendarioReservas from '../components/admin/CalendarioReservas';
 import GestionPagos from '../components/admin/GestionPagos';
+import API_URL from '../config/api';
 
 const AdminDashboard = () => {
   const [reservas, setReservas] = useState([]);
@@ -15,7 +16,7 @@ const AdminDashboard = () => {
   const fetchReservas = useCallback(async () => {
     try {
       const token = sessionStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/reservas', {
+      const res = await fetch(`${API_URL}/api/reservas`, {
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})

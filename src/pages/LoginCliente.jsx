@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import API_URL from '../config/api';
 
 const LoginCliente = () => {
   const navigate = useNavigate();
@@ -76,7 +77,7 @@ const LoginCliente = () => {
 
     if (esRegistro) {
       try {
-        const res = await fetch('http://localhost:5000/api/auth/register-cliente', {
+        const res = await fetch(`${API_URL}/api/auth/register-cliente`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData),
@@ -100,7 +101,7 @@ const LoginCliente = () => {
       }
     } else {
       try {
-        const res = await fetch('http://localhost:5000/api/auth/login-cliente', {
+        const res = await fetch(`${API_URL}/api/auth/login-cliente`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ correo: formData.correo, password: formData.password }),

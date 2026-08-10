@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import API_URL from '../config/api';
 
 export default function CabanaDetail() {
   const { id } = useParams();
@@ -66,7 +67,7 @@ export default function CabanaDetail() {
   useEffect(() => {
     const cargarCabana = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/cabanas');
+        const response = await fetch(`${API_URL}/api/cabanas`);
         if (!response.ok) throw new Error('No se pudo cargar la lista de cabañas');
         const data = await response.json();
         const seleccionada = Array.isArray(data) ? data.find((item) => String(item.id) === String(id)) : null;
@@ -168,7 +169,7 @@ export default function CabanaDetail() {
         estado: 'pendiente_pago'
       };
 
-      const response = await fetch('http://localhost:5000/api/reservas', {
+      const response = await fetch(`${API_URL}/api/reservas`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

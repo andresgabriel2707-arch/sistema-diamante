@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const API_URL = 'http://localhost:5000';
+import API_URL from '../config/api';
 
 const formatearFecha = (fecha) => (fecha ? String(fecha).split('T')[0] : 'N/A');
 const dinero = (valor) => `$${Number(valor || 0).toLocaleString('es-CO')}`;

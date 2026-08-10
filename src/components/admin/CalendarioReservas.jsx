@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import API_URL from '../../config/api';
 
 export default function CalendarioReservas() {
   const [reservas, setReservas] = useState([]);
@@ -31,10 +32,10 @@ export default function CalendarioReservas() {
       const storedToken = localStorage.getItem('token') || sessionStorage.getItem('token');
       
       const [resCabanas, resReservas] = await Promise.all([
-        fetch('http://localhost:5000/api/cabanas'),
-        fetch('http://localhost:5000/api/reservas', {
-          headers: { 'Authorization': `Bearer ${storedToken}` }
-        })
+        fetch(`${API_URL}/api/cabanas`),
+        fetch(`${API_URL}/api/reservas`, {
+  headers: { Authorization: `Bearer ${storedToken}` }
+})
       ]);
 
       if (resCabanas.ok) {

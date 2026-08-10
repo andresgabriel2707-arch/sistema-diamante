@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import API_URL from '../../config/api';
 
 const GestionReservas = ({ reservas, onReservasUpdated }) => {
   const [reservasCargadas, setReservasCargadas] = useState([]);
@@ -32,7 +33,7 @@ const GestionReservas = ({ reservas, onReservasUpdated }) => {
 
   const cargarReservas = async () => {
     const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-    const res = await fetch('http://localhost:5000/api/reservas', {
+    const res = await fetch(`${API_URL}/api/reservas`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {}
     });
     if (!res.ok) throw new Error('No se pudieron cargar las reservas');
@@ -47,7 +48,7 @@ const GestionReservas = ({ reservas, onReservasUpdated }) => {
   useEffect(() => {
     const cargarCabanas = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/cabanas');
+        const res = await fetch(`${API_URL}/api/cabanas`);
         if (!res.ok) throw new Error('Error al cargar cabañas');
         const data = await res.json();
         setCabanas(Array.isArray(data) ? data : []);
@@ -101,7 +102,7 @@ const GestionReservas = ({ reservas, onReservasUpdated }) => {
   const eliminarReserva = async (id) => {
     try {
       const token = sessionStorage.getItem('token');
-      const res = await fetch(`http://localhost:5000/api/reservas/${id}`, {
+      const res = await fetch(`${API_URL}/api/reservas/${id}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -171,7 +172,7 @@ const GestionReservas = ({ reservas, onReservasUpdated }) => {
       origen: 'manual_admin'
 };
 
-      const resReserva = await fetch('http://localhost:5000/api/reservas', {
+      const resReserva = await fetch(`${API_URL}/api/reservas`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

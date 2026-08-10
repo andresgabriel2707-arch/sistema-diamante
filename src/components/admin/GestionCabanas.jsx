@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import API_URL from '../../config/api';
 
 export default function GestionCabanas() {
   const [cabanas, setCabanas] = useState([]);
@@ -21,7 +22,7 @@ export default function GestionCabanas() {
 
   const cargarCabanas = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/cabanas');
+      const res = await fetch(`${API_URL}/api/cabanas`);
       if (res.ok) {
         const data = await res.json();
         setCabanas(Array.isArray(data) ? data : []);
@@ -71,8 +72,8 @@ export default function GestionCabanas() {
     try {
       const storedToken = localStorage.getItem('token') || sessionStorage.getItem('token');
       const url = modoEdicion 
-        ? `http://localhost:5000/api/cabanas/${cabanaActual.id}` 
-        : 'http://localhost:5000/api/cabanas';
+        ? `${API_URL}/api/cabanas/${cabanaActual.id}` 
+        : `${API_URL}/api/cabanas`;
       
       const metodo = modoEdicion ? 'PUT' : 'POST';
 
